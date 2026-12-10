@@ -1,0 +1,7 @@
+cmake_minimum_required(VERSION 3.22.1)
+project("palchip_native")
+add_library(palchip_rust SHARED IMPORTED)
+set_target_properties(palchip_rust PROPERTIES IMPORTED_LOCATION "${CMAKE_SOURCE_DIR}/../jniLibs/${ANDROID_ABI}/libpalchip_rust.so")
+add_library(palchip_native SHARED native-lib.cpp)
+find_library(log-lib log)
+target_link_libraries(palchip_native palchip_rust ${log-lib})
