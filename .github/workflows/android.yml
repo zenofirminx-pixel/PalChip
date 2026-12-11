@@ -27,6 +27,8 @@ jobs:
         run: sdkmanager --install "ndk;27.2.12479018" "cmake;3.22.1"
       - name: Set up Rust
         uses: dtolnay/rust-toolchain@stable
+      - name: Install Rust Android target
+        run: rustup target add aarch64-linux-android
       - name: Run Rust engine tests
         run: cargo test --manifest-path palchip-engine/rust-core/Cargo.toml
       - name: Install cargo-ndk
