@@ -14,6 +14,29 @@ const fullName = (u = {}) => `${u.firstName || ''} ${u.lastName || ''}`.trim() |
 const usernameLabel = (u = {}) => u.username ? `@${u.username.replace(/^@/, '')}` : '';
 const dateLabel = (v) => { if (!v) return ''; let value=v; if (typeof v==='object') value=(v.seconds||v._seconds||0)*1000; if (typeof value==='number'&&value>0&&value<1000000000000) value*=1000; const d = new Date(value); if (Number.isNaN(d.getTime())) return ''; return new Intl.DateTimeFormat('fr-FR', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }).format(d); };
 const getArray = (o, key) => Array.isArray(o?.[key]) ? o[key] : [];
+const copyText = async (value) => {
+  try {
+    if (navigator.clipboard && window.isSecureContext) {
+      await navigator.clipboard.writeText(value);
+      return true;
+    }
+  } catch {}
+  try {
+    const field = document.createElement('textarea');
+    field.value = value;
+    field.style.position = 'fixed';
+    field.style.opacity = '0';
+    document.body.appendChild(field);
+    field.focus();
+    field.select();
+    const copied = document.execCommand('copy');
+    field.remove();
+    if (copied) return true;
+  } catch {}
+  window.prompt('Copie ce lien :', value);
+  return false;
+};
+
 
 function Avatar({ user, size = 'md', onClick }) {
   const src = imageSource(user?.photoURL || user?.avatar || user?.photoData);
@@ -201,7 +224,7 @@ function PostCard({post,user,notify,openProfile,refresh}) {
   const toggleSave=async()=>{const old=saved;setSaved(!old);try{const r=await socialApi.favorite(post.id);if(typeof r.favorited==='boolean')setSaved(r.favorited);else if(typeof r.favoritedByMe==='boolean')setSaved(r.favoritedByMe);notify(old?'Retiré des favoris.':'Ajouté aux favoris.','success');}catch(e){setSaved(old);notify(e.message,'error');}};
   const loadComments=async()=>{try{const r=await socialApi.comments(post.id);const d=r.data||r.result||r;setComments(getArray(d,'comments'));}catch(e){notify(e.message,'error');}};
   const sendComment=async()=>{if(!comment.trim())return;setSending(true);try{await socialApi.addComment(post.id,comment.trim());setComment('');await loadComments();notify('Commentaire publié.','success');}catch(e){notify(e.message,'error');}finally{setSending(false);}};
-  const share=async()=>{const handle=String(author.username||'').trim().replace(/^@+/, '');if(!handle){notify('Nom d’utilisateur indisponible.','error');return;}const url=`${location.origin}/Pl.@${encodeURIComponent(handle)}`;const content=`Publication de ${fullName(author)} sur Pal : ${post.text||''}\n${url}`;try{if(navigator.share)await navigator.share({title:'Pal Messenger',text:content,url});else{await navigator.clipboard.writeText(content);notify('Lien copié.','success');}}catch{/* user cancelled */}};
+  const share=async()=>{const handle=String(author.username||'').trim().replace(/^@+/, '');if(!handle){notify('Nom d’utilisateur indisponible.','error');return;}const url=`${location.origin}/Pl.@${encodeURIComponent(handle)}`;const content=`Publication de ${fullName(author)} sur Pal : ${post.text||''}\n${url}`;try{if(navigator.share)await navigator.share({title:'Pal Messenger',text:content,url});else{const copied=await copyText(content);notify(copied?'Lien copié.':'Copie le lien affiché.','info');}}catch{/* user cancelled */}};
   const remove=async()=>{if(!window.confirm('Supprimer cette publication ?'))return;try{await socialApi.deletePost(post.id);notify('Publication supprimée.','success');refresh();}catch(e){notify(e.message,'error');}};
   const translate=async()=>{if(translatedText){setShowTranslation(v=>!v);return;}setTranslating(true);try{const r=await socialApi.translate(post.text, user?.language||'en');const d=r.data||r.result||r;const value=d.translatedText;if(!value)throw new Error(r.message||'Impossible de traduire cette publication.');setTranslatedText(value);setShowTranslation(true);}catch(e){notify(e.message,'error');}finally{setTranslating(false);}};
   return <article className="post-card card"><div className="post-head"><Avatar user={author} size="md" onClick={()=>openProfile(author)}/><div className="post-author"><button onClick={()=>openProfile(author)}>{fullName(author)} {author.verified&&<span className="verified">✓</span>}</button><small>{usernameLabel(author)} <span>·</span> {dateLabel(post.createdAt)}</small></div><div className="post-menu-wrap"><button className="icon-button" onClick={()=>setMenu(!menu)}><MoreHorizontal size={20}/></button>{menu&&<div className="dropdown"><button onClick={share}><ExternalLink size={15}/> Partager</button>{author.uid===user.uid&&<button className="danger-text" onClick={remove}><Trash2 size={15}/> Supprimer</button>}</div>}</div></div>
@@ -269,7 +292,7 @@ function PublicProfileView({target,notify,openProfile,openChat,currentUser,go}) 
   const action=async()=>{setBusy(true);try{if(relation==='incoming_pending'){await socialApi.acceptFriend(target.uid);notify('Demande acceptée.','success');}else if(relation==='friends'){openChat(target);return;}else{await socialApi.requestFriend(target.uid);notify('Demande envoyée.','success');}setData(x=>({...x,relationship:relation==='incoming_pending'?'friends':'outgoing_pending'}));}catch(e){notify(e.message,'error');}finally{setBusy(false);}};
   if(loading)return <div className="loading-inline"><div className="spinner"/>Chargement du profil…</div>;
   const isSelf=target?.uid===currentUser.uid;
-  return <section className="content-narrow"><button className="back-link" onClick={()=>go('search')}><ArrowLeft size={16}/> Retour</button><div className="profile-cover card"><div className="cover-glow"/><div className="profile-main"><Avatar user={p} size="xxl"/><div className="profile-main-info"><h1>{fullName(p)} {p.verified&&<span className="verified">✓</span>}</h1><span>{usernameLabel(p)}</span><small>Sur Pal depuis sa communauté</small></div>{!isSelf&&<div className="profile-actions">{relation==='friends'?<button className="btn btn-primary" onClick={()=>openChat(target)}><MessageCircle size={16}/> Message</button>:<button className="btn btn-primary" disabled={busy} onClick={action}>{relation==='incoming_pending'?'Accepter':relation==='outgoing_pending'?'Demande envoyée':'Ajouter en ami'}</button>}</div>}</div><div className="profile-stats"><div><b>{posts.length}</b><span>Publications visibles</span></div><div><b>{relation==='friends'?'Ami':'Pal'}</b><span>Connexion</span></div><button className="profile-share" onClick={()=>publicUrl?navigator.clipboard?.writeText(publicUrl).then(()=>notify('Lien du profil copié.','success')).catch(()=>notify(publicUrl,'info')):notify('Nom d’utilisateur indisponible.','error')}><Copy size={14}/> Copier le lien Pal</button></div></div><div className="profile-posts"><div className="feed-section-title"><b>Publications</b></div>{posts.length?posts.map(post=><PostCard key={post.id} post={post} user={currentUser} notify={notify} openProfile={openProfile} refresh={()=>{}}/>):<EmptyState icon={Activity} title="Aucune publication" text="Les publications de ce profil apparaîtront ici si elles sont accessibles."/>}</div></section>;
+  return <section className="content-narrow"><button className="back-link" onClick={()=>go('search')}><ArrowLeft size={16}/> Retour</button><div className="profile-cover card"><div className="cover-glow"/><div className="profile-main"><Avatar user={p} size="xxl"/><div className="profile-main-info"><h1>{fullName(p)} {p.verified&&<span className="verified">✓</span>}</h1><span>{usernameLabel(p)}</span><small>Sur Pal depuis sa communauté</small></div>{!isSelf&&<div className="profile-actions">{relation==='friends'?<button className="btn btn-primary" onClick={()=>openChat(target)}><MessageCircle size={16}/> Message</button>:<button className="btn btn-primary" disabled={busy} onClick={action}>{relation==='incoming_pending'?'Accepter':relation==='outgoing_pending'?'Demande envoyée':'Ajouter en ami'}</button>}</div>}</div><div className="profile-stats"><div><b>{posts.length}</b><span>Publications visibles</span></div><div><b>{relation==='friends'?'Ami':'Pal'}</b><span>Connexion</span></div><button className="profile-share" onClick={async()=>{if(!publicUrl){notify('Nom d’utilisateur indisponible.','error');return;}const copied=await copyText(publicUrl);notify(copied?'Lien du profil copié.':'Copie le lien affiché.','info');}}><Copy size={14}/> Copier le lien Pal</button></div></div><div className="profile-posts"><div className="feed-section-title"><b>Publications</b></div>{posts.length?posts.map(post=><PostCard key={post.id} post={post} user={currentUser} notify={notify} openProfile={openProfile} refresh={()=>{}}/>):<EmptyState icon={Activity} title="Aucune publication" text="Les publications de ce profil apparaîtront ici si elles sont accessibles."/>}</div></section>;
 }
 
 function SettingsView({section,setSection,profile,setProfile,refreshProfile,notify,logout,go,onAvatarUpdated}) {
