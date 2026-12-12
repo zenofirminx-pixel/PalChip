@@ -297,3 +297,5 @@ function SettingsView({section,setSection,profile,setProfile,refreshProfile,noti
 }
 
 function SettingsTile({icon:Icon,title,desc,onClick}) { return <button className="settings-tile card" onClick={onClick}><span className="settings-tile-icon"><Icon size={20}/></span><span><b>{title}</b><small>{desc}</small></span><ArrowRight size={17}/></button>; }
+
+export default App;
