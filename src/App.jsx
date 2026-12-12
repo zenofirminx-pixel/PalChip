@@ -288,7 +288,7 @@ function PublicProfileView({target,notify,openProfile,openChat,currentUser,go}) 
   const [data,setData]=useState(null);const [loading,setLoading]=useState(true);const [busy,setBusy]=useState(false);
   useEffect(()=>{if(!target?.uid){setLoading(false);return;}let alive=true;(async()=>{setLoading(true);try{const r=await socialApi.profile(target.uid);if(alive)setData(r.profile||r);}catch(e){notify(e.message,'error');}finally{if(alive)setLoading(false);}})();return()=>{alive=false;};},[target?.uid,notify]);
   const p=data?.user||data?.profile||data||target||{};const posts=getArray(data,'posts');const relation=data?.relationship||target?.relationship||'none';
-  const handle=String(p.username||target?.username||'').trim().replace(/^@+/, '');const publicUrl=handle?`${window.location.origin}/Pl.@${encodeURIComponent(handle)}`:'';
+  const handle=String(p.username||target?.username||(target?.uid===currentUser?.uid?currentUser?.username:'')||'').trim().replace(/^@+/, '');const publicUrl=handle?`${window.location.origin}/Pl.@${encodeURIComponent(handle)}`:'';
   const action=async()=>{setBusy(true);try{if(relation==='incoming_pending'){await socialApi.acceptFriend(target.uid);notify('Demande acceptée.','success');}else if(relation==='friends'){openChat(target);return;}else{await socialApi.requestFriend(target.uid);notify('Demande envoyée.','success');}setData(x=>({...x,relationship:relation==='incoming_pending'?'friends':'outgoing_pending'}));}catch(e){notify(e.message,'error');}finally{setBusy(false);}};
   if(loading)return <div className="loading-inline"><div className="spinner"/>Chargement du profil…</div>;
   const isSelf=target?.uid===currentUser.uid;
