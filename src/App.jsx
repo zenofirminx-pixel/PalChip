@@ -100,7 +100,7 @@ function App() {
 
   useEffect(() => {
     const path = decodeURIComponent(window.location.pathname).replace(/^\/+|\/+$/g, '');
-    if (path.toLowerCase().startsWith('pal.@')) setPublicHandle(path.slice(5).replace(/^@/, ''));
+    if (path.toLowerCase().startsWith('pl.')) setPublicHandle(path.slice(3).replace(/^@/, ''));
     (async () => {
       try {
         const result = await authApi.me();
@@ -116,13 +116,15 @@ function App() {
   const go = useCallback((next) => { setView(next); setSelectedUser(null); setActiveChat(null); setSettingsSection('main'); setMobileNav(false); if (window.location.pathname !== '/') window.history.pushState({}, '', '/'); window.scrollTo({top:0,behavior:'smooth'}); }, []);
   const openProfile = useCallback(async (target) => {
     if (!target) return;
-    setSelectedUser(target); setView('profile'); setActiveChat(null); setMobileNav(false);
-    if (target.username) window.history.pushState({}, '', `/Pal.@${encodeURIComponent(target.username.replace(/^@/, ''))}`);
+    const username = String(target.username || '').trim().replace(/^@+/, '');
+    setSelectedUser({ ...target, username });
+    setView('profile'); setActiveChat(null); setMobileNav(false);
+    if (username) window.history.pushState({}, '', `/Pl.${encodeURIComponent(username)}`);
   }, []);
   useEffect(() => {
     const onPopState = () => {
       const path = decodeURIComponent(window.location.pathname).replace(/^\/+|\/+$/g, '');
-      if (path.toLowerCase().startsWith('pal.@')) { setPublicHandle(path.slice(5).replace(/^@/, '')); setView('search'); }
+      if (path.toLowerCase().startsWith('pl.')) { setPublicHandle(path.slice(3).replace(/^@/, '')); setView('search'); }
       else { setPublicHandle(''); setSelectedUser(null); setView('home'); }
     };
     window.addEventListener('popstate', onPopState);
@@ -180,14 +182,13 @@ function PageHeading({ eyebrow, title, subtitle, action }) { return <div classNa
 function EmptyState({ icon:Icon=Activity, title, text, action }) { return <div className="empty-state"><div className="empty-icon"><Icon size={25}/></div><h3>{title}</h3><p>{text}</p>{action}</div>; }
 
 function FeedView({ user, notify, openProfile, go }) {
-  const [posts,setPosts]=useState([]); const [stories,setStories]=useState([]); const [loading,setLoading]=useState(true); const [text,setText]=useState(''); const [photo,setPhoto]=useState(null); const [posting,setPosting]=useState(false); const [storyFile,setStoryFile]=useState(null); const [storyBusy,setStoryBusy]=useState(false); const [storyIndex,setStoryIndex]=useState(null); const fileRef=useRef(null); const storyRef=useRef(null);
+  const [posts,setPosts]=useState([]); const [stories,setStories]=useState([]); const [loading,setLoading]=useState(true); const [text,setText]=useState(''); const [photo,setPhoto]=useState(null); const [posting,setPosting]=useState(false); const [storyIndex,setStoryIndex]=useState(null); const fileRef=useRef(null);
   const load=useCallback(async()=>{setLoading(true);try{const [f,s]=await Promise.all([socialApi.feed(30),socialApi.stories()]);setPosts(getArray(f,'posts'));setStories(getArray(s,'stories'));}catch(e){notify(e.message,'error');}finally{setLoading(false);}},[notify]);
   useEffect(()=>{load();},[load]);
   const publish=async()=>{if(!text.trim()&&!photo)return;setPosting(true);try{await socialApi.createPost(text.trim(),photo?.data,photo?.mime);setText('');setPhoto(null);notify('Publication partagée.','success');await load();}catch(e){notify(e.message,'error');}finally{setPosting(false);}};
   const choosePhoto=async(e)=>{try{const item=await imageToBase64(e.target.files?.[0]);if(item)setPhoto(item);}catch(err){notify(err.message,'error');}e.target.value='';};
-  const addStory=async(e)=>{try{const item=await imageToBase64(e.target.files?.[0],1600,.86);if(!item)return;setStoryBusy(true);await socialApi.createStory(item.data,item.mime);notify('Story publiée pour 24 heures.','success');await load();}catch(err){notify(err.message,'error');}finally{setStoryBusy(false);e.target.value='';}};
   return <div className="feed-layout"><section className="feed-column"><PageHeading eyebrow="LA COMMUNAUTÉ PAL" title="Ton fil d’actualité" subtitle="Les moments et les idées de ta communauté." action={<button className="btn btn-primary" onClick={()=>document.getElementById('post-composer')?.scrollIntoView({behavior:'smooth'})}><Plus size={17}/> Publier</button>}/>
-    <div className="stories-strip"><div className="stories-header"><b>Stories</b><span>Disparaissent après 24 h</span></div><div className="stories-row"><button className="story-add" onClick={()=>storyRef.current?.click()}><span><Plus size={22}/></span><small>Ta story</small></button>{stories.map((group,i)=>{const a=group.author||{};const s=group.stories?.[0]||{};return <button className="story-item" key={a.uid||i} onClick={()=>setStoryIndex(i)}><span className="story-ring"><img src={imageSource(s.photoData,s.photoMimeType)} alt=""/></span><small>{a.firstName||a.username||'Pal'}</small></button>;})}</div><input ref={storyRef} hidden type="file" accept="image/*" onChange={addStory}/>{storyBusy&&<small className="muted">Publication de la story…</small>}</div>
+    <div className="stories-strip"><div className="stories-header"><b>Stories</b><span>Disparaissent après 24 h</span></div><div className="stories-row">{stories.map((group,i)=>{const a=group.author||{};const s=group.stories?.[0]||{};return <button className="story-item" key={a.uid||i} onClick={()=>setStoryIndex(i)}><span className="story-ring"><img src={imageSource(s.photoData,s.photoMimeType)} alt=""/></span><small>{a.firstName||a.username||'Pal'}</small></button>;})}</div></div>
     <div className="composer card" id="post-composer"><div className="composer-top"><Avatar user={user} size="md"/><button className="composer-prompt" onClick={()=>document.getElementById('post-text')?.focus()}>Quoi de neuf, {user.firstName||'Pal'} ?</button></div><textarea id="post-text" rows="3" value={text} onChange={e=>setText(e.target.value)} placeholder="Partage une pensée avec ta communauté…"/><div className="composer-bottom">{photo&&<div className="attached-preview"><img src={imageSource(photo.data,photo.mime)} alt="Aperçu"/><button onClick={()=>setPhoto(null)}><X size={14}/></button></div>}<div className="composer-tools"><button className="tool-button" onClick={()=>fileRef.current?.click()}><ImageIcon size={18}/> Photo</button><input ref={fileRef} hidden type="file" accept="image/*" onChange={choosePhoto}/><span className="muted">Partage avec respect.</span><button className="btn btn-primary" disabled={posting||(!text.trim()&&!photo)} onClick={publish}>{posting?'Publication…':'Publier'} <Send size={15}/></button></div></div></div>
     <div className="feed-section-title"><b>Publications récentes</b><button className="icon-button" onClick={load} title="Actualiser"><RefreshCw size={17}/></button></div>
     {loading?<div className="loading-inline"><div className="spinner"/>Chargement du fil…</div>:posts.length===0?<EmptyState icon={Users} title="Ton fil commence ici" text="Quand ta communauté publiera, ses moments apparaîtront ici."/>:posts.map(post=><PostCard key={post.id} post={post} user={user} notify={notify} openProfile={openProfile} refresh={load}/>)}
@@ -202,7 +203,7 @@ function PostCard({post,user,notify,openProfile,refresh}) {
   const toggleSave=async()=>{const old=saved;setSaved(!old);try{const r=await socialApi.favorite(post.id);if(typeof r.favorited==='boolean')setSaved(r.favorited);else if(typeof r.favoritedByMe==='boolean')setSaved(r.favoritedByMe);notify(old?'Retiré des favoris.':'Ajouté aux favoris.','success');}catch(e){setSaved(old);notify(e.message,'error');}};
   const loadComments=async()=>{try{const r=await socialApi.comments(post.id);const d=r.data||r.result||r;setComments(getArray(d,'comments'));}catch(e){notify(e.message,'error');}};
   const sendComment=async()=>{if(!comment.trim())return;setSending(true);try{await socialApi.addComment(post.id,comment.trim());setComment('');await loadComments();notify('Commentaire publié.','success');}catch(e){notify(e.message,'error');}finally{setSending(false);}};
-  const share=async()=>{const url=`${location.origin}/Pal.@${author.username||''}`;const content=`Publication de ${fullName(author)} sur Pal : ${post.text||''}\n${url}`;try{if(navigator.share)await navigator.share({title:'Pal Messenger',text:content,url});else{await navigator.clipboard.writeText(content);notify('Lien copié.','success');}}catch{/* user cancelled */}};
+  const share=async()=>{const url=`${location.origin}/Pl.${author.username||''}`;const content=`Publication de ${fullName(author)} sur Pal : ${post.text||''}\n${url}`;try{if(navigator.share)await navigator.share({title:'Pal Messenger',text:content,url});else{await navigator.clipboard.writeText(content);notify('Lien copié.','success');}}catch{/* user cancelled */}};
   const remove=async()=>{if(!window.confirm('Supprimer cette publication ?'))return;try{await socialApi.deletePost(post.id);notify('Publication supprimée.','success');refresh();}catch(e){notify(e.message,'error');}};
   const translate=async()=>{if(translatedText){setShowTranslation(v=>!v);return;}setTranslating(true);try{const r=await socialApi.translate(post.text, user?.language||'en');const d=r.data||r.result||r;const value=d.translatedText;if(!value)throw new Error(r.message||'Impossible de traduire cette publication.');setTranslatedText(value);setShowTranslation(true);}catch(e){notify(e.message,'error');}finally{setTranslating(false);}};
   return <article className="post-card card"><div className="post-head"><Avatar user={author} size="md" onClick={()=>openProfile(author)}/><div className="post-author"><button onClick={()=>openProfile(author)}>{fullName(author)} {author.verified&&<span className="verified">✓</span>}</button><small>{usernameLabel(author)} <span>·</span> {dateLabel(post.createdAt)}</small></div><div className="post-menu-wrap"><button className="icon-button" onClick={()=>setMenu(!menu)}><MoreHorizontal size={20}/></button>{menu&&<div className="dropdown"><button onClick={share}><ExternalLink size={15}/> Partager</button>{author.uid===user.uid&&<button className="danger-text" onClick={remove}><Trash2 size={15}/> Supprimer</button>}</div>}</div></div>
@@ -266,7 +267,7 @@ function PublicProfileView({target,notify,openProfile,openChat,currentUser,go}) 
   const [data,setData]=useState(null);const [loading,setLoading]=useState(true);const [busy,setBusy]=useState(false);
   useEffect(()=>{if(!target?.uid){setLoading(false);return;}let alive=true;(async()=>{setLoading(true);try{const r=await socialApi.profile(target.uid);if(alive)setData(r.profile||r);}catch(e){notify(e.message,'error');}finally{if(alive)setLoading(false);}})();return()=>{alive=false;};},[target?.uid,notify]);
   const p=data?.user||data?.profile||data||target||{};const posts=getArray(data,'posts');const relation=data?.relationship||target?.relationship||'none';
-  const publicUrl=`${window.location.origin}/Pal.@${encodeURIComponent(p.username||target?.username||'')}`;
+  const publicUrl=`${window.location.origin}/Pl.${encodeURIComponent(p.username||target?.username||'')}`;
   const action=async()=>{setBusy(true);try{if(relation==='incoming_pending'){await socialApi.acceptFriend(target.uid);notify('Demande acceptée.','success');}else if(relation==='friends'){openChat(target);return;}else{await socialApi.requestFriend(target.uid);notify('Demande envoyée.','success');}setData(x=>({...x,relationship:relation==='incoming_pending'?'friends':'outgoing_pending'}));}catch(e){notify(e.message,'error');}finally{setBusy(false);}};
   if(loading)return <div className="loading-inline"><div className="spinner"/>Chargement du profil…</div>;
   const isSelf=target?.uid===currentUser.uid;

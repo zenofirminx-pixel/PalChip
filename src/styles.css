@@ -6,3 +6,53 @@
 .profile-share{display:inline-flex;align-items:center;gap:6px;background:#101b29;border:1px solid #23364d;color:#83bdff;border-radius:8px;padding:8px 10px;font-size:10px;font-weight:700}.translate-link{border:0;background:none;color:#75b7ff;font-size:10px;font-weight:700;padding:3px 4px 7px}
 .conversation-ai{width:100%;display:flex;align-items:center;gap:10px;text-align:left;padding:11px 9px;margin-bottom:9px;background:#0c1c30;border:1px solid #18395d;border-radius:11px;color:#fff}.conversation-ai>span:first-child{width:35px;height:35px;display:grid;place-items:center;background:#103e70;color:#8bc3ff;border-radius:10px}.conversation-ai>span:nth-child(2){display:flex;flex-direction:column;gap:3px;flex:1}.conversation-ai b{font-size:11px}.conversation-ai small{font-size:9px;color:#8ea8c5}.conversation-ai>svg{color:#78b8ff}
 .recovery-actions{display:flex;flex-wrap:wrap;gap:8px}
+
+/* Pal Chat — alignement visuel Android */
+.messenger,.ai-chat{background:#000;border:1px solid #1D2632;border-radius:14px}
+.conversation-list{background:#000;border-right:1px solid #1D2632}
+.conversation-title{padding:5px 7px 14px}
+.conversation-item{padding:11px 9px;border-radius:12px}
+.conversation-item:hover,.conversation-item.selected{background:#0D1015}
+.conversation-meta b{font-size:12px}
+.conversation-meta small{font-size:10px}
+.conversation-ai{background:#0D1015;border-color:#1D2632;border-radius:12px;padding:12px 10px}
+.conversation-ai>span:first-child{width:43px;height:43px;border-radius:50%;background:#087BFF;color:#fff}
+.chat-header{min-height:64px;padding:10px 15px;background:#000;border-bottom:1px solid #1D2632}
+.chat-header .avatar{width:42px;height:42px}
+.chat-header b{font-size:13px}
+.chat-messages{padding:16px;gap:12px}
+.message-bubble{max-width:min(78%,290px);background:#0D1015;border:0;border-radius:18px 18px 18px 5px;padding:11px 13px}
+.mine .message-bubble{background:#087BFF;border:0;border-radius:18px 18px 5px 18px}
+.message-bubble p{font-size:13px;line-height:1.55;color:#fff}
+.message-bubble img{max-height:320px;border-radius:14px}
+.message-bubble small{display:flex;align-items:center;justify-content:flex-end;gap:4px;font-size:9px;color:#D5DCE6;margin-top:6px}
+.chat-compose{background:#000;border-top:1px solid #1D2632;padding:11px 13px}
+.chat-compose-row{gap:9px}
+.chat-compose input{background:#0D1015;border:1px solid #1D2632;border-radius:24px;padding:12px 15px;font-size:13px}
+.chat-compose .icon-button{width:40px;height:40px}
+.send-button{background:#087BFF}
+.ai-heading{gap:12px;margin:5px 0 16px}
+.ai-mark{width:45px;height:45px;flex-shrink:0;border-radius:50%;background:#087BFF;color:#fff}
+.ai-heading h1{font-size:23px;margin:2px 0}
+.ai-heading p{font-size:11px}
+.ai-chat-messages{padding:18px 16px;gap:16px}
+.ai-message{gap:9px}
+.ai-message-avatar{width:34px;height:34px;flex-shrink:0;border-radius:50%;background:#087BFF;color:#fff}
+.ai-user .ai-message-avatar{background:#0D1015;color:#fff}
+.ai-message-content{max-width:calc(100% - 43px)}
+.ai-message-content p{font-size:13px;line-height:1.6}
+.ai-user .ai-message-content{background:#087BFF;border:0;border-radius:18px 18px 5px 18px;padding:11px 14px}
+.ai-user .ai-message-content small{color:#fff}
+.typing{background:#0D1015;border-radius:16px}
+.ai-input-wrap{background:#0D1015;border:1px solid #1D2632;border-radius:25px;margin:0 12px;padding:8px 10px}
+.ai-input-wrap textarea{font-size:13px}
+.ai-disclaimer{padding:8px 10px}
+@media(max-width:620px){
+  .messenger{height:calc(100dvh - 200px);min-height:430px;border-radius:12px}
+  .chat-messages{padding:13px 11px}
+  .message-bubble{max-width:82%}
+  .chat-compose{padding:9px}
+  .ai-chat{height:calc(100dvh - 190px);min-height:430px}
+  .ai-chat-messages{padding:15px 11px}
+  .ai-input-wrap{margin:0 8px}
+}
