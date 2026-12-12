@@ -1,29 +1,71 @@
-# PAL CHIP
+# Pal Messenger Web
 
-PAL CHIP is an offline-first Android application and a native digital-storage engine.
+Version web de Pal Messenger, reconstruite à partir de l'application Android fournie dans `Pal-Messenger-Android.zip`.
 
-## Technology
-- Android UI: Kotlin + Jetpack Compose
-- Native storage engine: C++17, called from Kotlin through JNI
-- Integrity primitive: Rust `cdylib`, linked into the C++ engine
-- Local storage: app-private `filesDir/palchip-vault`
-- CI: GitHub Actions builds the Rust Android library first, then the APK
+## Technologies
 
-## Implemented in this version
-1. Initialize the private vault and create its object/index directories.
-2. Import selected documents using Android's Storage Access Framework.
-3. Stream files through a 1 MiB buffer into the native C++ engine (the full file is not loaded into RAM).
-4. Store each object under a content-checksum-based identifier.
-5. Maintain a persistent TSV index containing identifier, sanitized display name, size and checksum.
-6. List/search indexed archives from the app.
-7. Export an archive through the Storage Access Framework. The native engine re-reads it and checks size and checksum before allowing export.
-8. Delete an indexed archive.
-9. Calculate used archive bytes and available space on the app's storage volume.
+- React 18
+- Vite 6
+- JavaScript / JSX
+- Lucide React
+- CSS responsive
 
-Rust supplies the incremental FNV-1a 64-bit checksum function called by C++ for each streamed block. This detects accidental corruption; it is **not encryption or a cryptographic authentication code**. Encryption, authenticated metadata, crash-recovery journaling, duplicate policy improvements and comprehensive instrumentation tests remain future work. Do not treat the current checksum as protection against a malicious attacker.
+## Backend existant
 
-## Build
-GitHub Actions builds the Rust shared library for `arm64-v8a`, places it in `app/src/main/jniLibs/arm64-v8a`, then runs `gradle assembleDebug`. The app currently targets arm64-v8a only because the CI pipeline compiles the Rust native dependency for that ABI.
+Par défaut, les appels `/api/*` sont relayés vers le backend existant `https://backend-two-teal-20.vercel.app` par le proxy Vite en local et par une règle Vercel en production. Le navigateur appelle ainsi le même domaine que l'interface, ce qui évite de dépendre de cookies tiers entre deux domaines Vercel.
 
-## Data location
-Archives are stored in the application's private internal storage. They are removed if the application is uninstalled or its app data is cleared. Export important files to a user-selected location. The app does not claim to create storage capacity; it uses the actual available space reported by Android.
+Pour utiliser une autre API directement, copier `.env.example` vers `.env` et définir `VITE_API_BASE_URL`.
+
+L'application réutilise les routes présentes dans les repositories Android :
+
+- Authentification : `/api/auth/*`
+- Profil : `/api/profile`, `/api/profile/avatar`
+- Réseau social : `/api/social/*`
+- Pal AI : `/api/assistant/*`
+- Traduction : `/api/translation/translate` (route disponible dans le backend Android, pas encore exposée comme écran web)
+
+Les requêtes utilisent `credentials: 'include'`, le cookie de session et le jeton CSRF récupéré via `/api/auth/csrf`. Le proxy conserve les appels API sur le domaine de la version web. Le backend doit néanmoins accepter l'origine publique du site dans sa politique de sécurité et fournir les cookies de session avec des attributs compatibles avec le domaine public.
+
+## Démarrer en local
+
+```bash
+npm install
+npm run dev
+```
+
+## Vérifier et construire
+
+```bash
+npm run build
+npm run preview
+```
+
+Le projet est configuré pour Vercel avec un fallback SPA afin que les liens de profils fonctionnent lors d'un accès direct.
+
+## Liens de profil
+
+Un profil peut être partagé avec cette forme :
+
+`https://votre-domaine/Pal.@nomutilisateur`
+
+Le chemin est résolu par l'application web et le profil est recherché à partir du nom d'utilisateur via la route de recherche existante. L'accès au profil nécessite actuellement une session valide, comme dans l'application Android dont les routes sociales sont authentifiées.
+
+## Fonctionnalités présentes
+
+- Connexion, inscription, vérification de compte et étape 2FA à la connexion.
+- Fil d'actualité, publication texte/photo, likes, commentaires, favoris.
+- Stories photo et lecture des stories (expiration gérée par le backend).
+- Recherche de personnes, profils publics, demandes d'amitié et ouverture de conversations.
+- Messagerie texte et photo avec actualisation périodique.
+- Notifications.
+- Pal AI avec historique.
+- Paramètres de profil, photo, langue, favoris et authentification à deux facteurs.
+- Interface responsive avec navigation mobile.
+
+## Limites à connaître avant le déploiement
+
+- Le dépôt Android ne contient pas le code du backend. Les routes et payloads ont été repris des repositories Android fournis ; les réponses serveur doivent être testées en environnement réel.
+- Le backend doit autoriser le domaine web dans sa configuration CORS et permettre les cookies cross-origin (`credentials`). Si le navigateur bloque le cookie, la connexion web ne pourra pas persister même si la connexion Android continue de fonctionner.
+- Le proxy Vercel réduit les problèmes de cookies cross-site. Il faut tout de même valider que les en-têtes `Set-Cookie` émis par le backend sont acceptés après réécriture et que la politique d'origine/CSRF du backend accepte le domaine web.
+- Les profils partagés sont résolus après authentification, car la route de recherche utilisée dans l'application Android est protégée.
+- Les appels à l'API sont centralisés dans `src/api.js` pour faciliter les ajustements sans disperser les routes.
